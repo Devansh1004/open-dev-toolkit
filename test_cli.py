@@ -107,6 +107,14 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "Lines: 2\nWords: 3\nCharacters: 14\n")
 
+    def test_text_stats_normalizes_crlf_in_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "windows.txt"
+            path.write_bytes(b"alpha beta\r\n\r\ngamma")
+            result = cli("text-stats", path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "Lines: 3\nWords: 3\nCharacters: 17\n")
+
     def test_text_stats_handles_empty_input(self):
         result = cli("text-stats", "-", input_text="")
         self.assertEqual(result.returncode, 0, result.stderr)
