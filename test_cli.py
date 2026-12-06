@@ -1,0 +1,113 @@
+"""Exercise the CLI as a caller would."""
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parent
+
+
+def cli(*args, input_text=None):
+    return subprocess.run(
+        [sys.executable, "-m", "open_dev_toolkit", *map(str, args)],
+        cwd=ROOT,
+        input=input_text,
+        capture_output=True,
+        encoding="utf-8",
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+        check=False,
+    )
+
+
+class CliTests(unittest.TestCase):
+    def test_help_lists_commands(self):
+        result = cli("--help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for command in ("json-format", "csv-to-json", "sha256", "text-stats"):
+            with self.subTest(command=command):
+                self.assertIn(command, result.stdout)
+
+    def test_json_format_respects_indent(self):
+        result = cli("json-format", "-", "--indent", "4", input_text='{"ok":true}')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, '{\n    "ok": true\n}\n')
+
+    def test_json_format_rejects_malformed_json(self):
+        result = cli("json-format", "-", input_text='{"ok":')
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("json-format", result.stderr)
+
+    def test_json_format_rejects_nonfinite_numbers(self):
+        result = cli("json-format", "-", input_text="[NaN]")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+
+    def test_json_format_rejects_invalid_indent(self):
+        result = cli("json-format", "-", "--indent", "-1", input_text="{}")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("indent must be", result.stderr)
+
+    def test_csv_conversion_preserves_strings_and_quoted_fields(self):
+        source = 'name;code;note\nAva;007;"hello; world"\n'
+        result = cli("csv-to-json", "-", "--delimiter", ";", input_text=source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            json.loads(result.stdout),
+            [{"name": "Ava", "code": "007", "note": "hello; world"}],
+        )
+
+    def test_csv_file_preserves_newlines_in_quoted_fields(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "table.csv"
+            path.write_bytes(b'id,note\r\n1,"one\r\ntwo"\r\n')
+            result = cli("csv-to-json", path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), [{"id": "1", "note": "one\r\ntwo"}])
+
+    def test_csv_rejects_rows_with_wrong_number_of_fields(self):
+        for row in ("a", "a,b,c"):
+            with self.subTest(row=row):
+                result = cli("csv-to-json", "-", input_text=f"first,second\n{row}\n")
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("line 2", result.stderr)
+
+    def test_csv_rejects_duplicate_column_names(self):
+        result = cli("csv-to-json", "-", input_text="name,name\nAva,Bo\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("unique", result.stderr)
+
+    def test_sha256_matches_known_digest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "sample bytes.txt"
+            path.write_bytes(b"abc")
+            result = cli("sha256", path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout.strip(),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        )
+
+    def test_missing_file_reports_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "missing.txt"
+            result = cli("sha256", path)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("missing.txt", result.stderr)
+
+    def test_text_stats_counts_unicode_and_unterminated_last_line(self):
+        result = cli("text-stats", "-", input_text="café\nchat noir")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "Lines: 2\nWords: 3\nCharacters: 14\n")
+
+    def test_text_stats_handles_empty_input(self):
+        result = cli("text-stats", "-", input_text="")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "Lines: 0\nWords: 0\nCharacters: 0\n")

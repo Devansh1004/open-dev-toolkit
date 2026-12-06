@@ -1,0 +1,117 @@
+"""Command-line entry point for Open Dev Toolkit."""
+
+import argparse
+import csv
+import hashlib
+import json
+import sys
+from contextlib import nullcontext
+from pathlib import Path
+
+
+def text_input(filename, *, newline=None):
+    """Open a UTF-8 file or borrow standard input for the duration of a command."""
+    if filename == "-":
+        return nullcontext(sys.stdin)
+    return Path(filename).open(encoding="utf-8", newline=newline)
+
+
+def format_json(args):
+    with text_input(args.file) as stream:
+        document = json.load(stream)
+    print(json.dumps(document, indent=args.indent, allow_nan=False))
+
+
+def convert_csv(args):
+    with text_input(args.file, newline="") as stream:
+        reader = csv.reader(stream, delimiter=args.delimiter, strict=True)
+        headers = next(reader, [])
+        if not headers or any(not header.strip() for header in headers):
+            raise ValueError("CSV requires a header row with nonblank names")
+        if len(headers) != len(set(headers)):
+            raise ValueError("CSV column names must be unique")
+
+        records = []
+        for row in reader:
+            if not row:
+                continue
+            if len(row) != len(headers):
+                raise ValueError(
+                    f"CSV row ending on line {reader.line_num} has {len(row)} fields"
+                    f" (expected {len(headers)})"
+                )
+            records.append(dict(zip(headers, row)))
+
+    print(json.dumps(records, indent=2))
+
+
+def hash_file(args):
+    with Path(args.file).open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256")
+    print(digest.hexdigest())
+
+
+def count_text(args):
+    with text_input(args.file) as stream:
+        content = stream.read()
+    print(f"Lines: {len(content.splitlines())}")
+    print(f"Words: {len(content.split())}")
+    print(f"Characters: {len(content)}")
+
+
+def indentation(value):
+    try:
+        width = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("indent must be an integer from 0 to 8") from None
+    if not 0 <= width <= 8:
+        raise argparse.ArgumentTypeError("indent must be an integer from 0 to 8")
+    return width
+
+
+def csv_delimiter(value):
+    if len(value) != 1 or value in '\r\n"':
+        raise argparse.ArgumentTypeError("delimiter must be one character other than a newline or quote")
+    return value
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(
+        prog="python -m open_dev_toolkit",
+        description="Format JSON, convert CSV, hash files, and count text.",
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    json_command = commands.add_parser("json-format", help="format a JSON document")
+    json_command.add_argument("file", metavar="FILE", help="UTF-8 file or - for stdin")
+    json_command.add_argument("--indent", type=indentation, default=2, help="indent width (default: 2)")
+    json_command.set_defaults(run=format_json)
+
+    csv_command = commands.add_parser("csv-to-json", help="convert CSV rows to JSON objects")
+    csv_command.add_argument("file", metavar="FILE", help="UTF-8 file or - for stdin")
+    csv_command.add_argument("--delimiter", type=csv_delimiter, default=",", help="field separator (default: comma)")
+    csv_command.set_defaults(run=convert_csv)
+
+    hash_command = commands.add_parser("sha256", help="print the SHA-256 digest of a file")
+    hash_command.add_argument("file", metavar="FILE", help="file to hash")
+    hash_command.set_defaults(run=hash_file)
+
+    stats_command = commands.add_parser("text-stats", help="count lines, words, and characters")
+    stats_command.add_argument("file", metavar="FILE", help="UTF-8 file or - for stdin")
+    stats_command.set_defaults(run=count_text)
+
+    return parser
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
+    try:
+        args.run(args)
+    except (OSError, ValueError, csv.Error, RecursionError) as error:
+        print(f"{args.command}: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
