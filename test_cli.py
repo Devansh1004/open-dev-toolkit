@@ -28,7 +28,7 @@ class CliTests(unittest.TestCase):
     def test_help_lists_commands(self):
         result = cli("--help")
         self.assertEqual(result.returncode, 0, result.stderr)
-        for command in ("json-format", "csv-to-json", "sha256", "text-stats"):
+        for command in ("json-format", "csv-to-json", "sha256", "text-stats", "line-endings"):
             with self.subTest(command=command):
                 self.assertIn(command, result.stdout)
 
@@ -166,3 +166,30 @@ class CliTests(unittest.TestCase):
         result = cli("text-stats", "-", input_text="")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "Lines: 0\nWords: 0\nCharacters: 0\n")
+
+    def test_line_endings_counts_mixed_endings_without_changing_file(self):
+        source = b"a\r\nb\nc\rd\r\n"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "mixed.txt"
+            path.write_bytes(source)
+            result = cli("line-endings", path)
+            self.assertEqual(path.read_bytes(), source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "LF: 1\nCRLF: 2\nCR: 1\n")
+
+    def test_line_endings_counts_zero_for_unterminated_text(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "unterminated.txt"
+            path.write_bytes(b"abc")
+            result = cli("line-endings", path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "LF: 0\nCRLF: 0\nCR: 0\n")
+
+    def test_line_endings_reports_missing_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "missing.txt"
+            result = cli("line-endings", path)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("line-endings:", result.stderr)
+        self.assertIn("missing.txt", result.stderr)

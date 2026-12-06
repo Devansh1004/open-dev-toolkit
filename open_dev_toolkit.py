@@ -62,6 +62,16 @@ def count_text(args):
     print(f"Characters: {len(content)}")
 
 
+def count_line_endings(args):
+    content = Path(args.file).read_bytes()
+    crlf_count = content.count(b"\r\n")
+    lf_count = content.count(b"\n") - crlf_count
+    cr_count = content.count(b"\r") - crlf_count
+    print(f"LF: {lf_count}")
+    print(f"CRLF: {crlf_count}")
+    print(f"CR: {cr_count}")
+
+
 def indentation(value):
     try:
         width = int(value)
@@ -81,7 +91,7 @@ def csv_delimiter(value):
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="python -m open_dev_toolkit",
-        description="Format JSON, convert CSV, hash files, and count text.",
+        description="Format JSON, convert CSV, hash files, and count text and line endings.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
 
@@ -130,6 +140,14 @@ def build_parser():
         help="UTF-8 text file or - to read from standard input",
     )
     stats_command.set_defaults(run=count_text)
+
+    endings_command = commands.add_parser(
+        "line-endings",
+        help="count LF, CRLF, and CR line endings",
+        description="Count LF, CRLF, and CR line endings in a file.",
+    )
+    endings_command.add_argument("file", metavar="FILE", help="path to the file to read as bytes")
+    endings_command.set_defaults(run=count_line_endings)
 
     return parser
 
