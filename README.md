@@ -2,6 +2,8 @@
 
 A collection of small, read-only command-line utilities for inspecting and transforming local development files. Requires Python 3.11 or newer. The toolkit uses Python's standard library and runs directly from a checkout.
 
+**New to open source?** [Pick a good first issue](https://github.com/gohanlee/open-dev-toolkit/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) or [ask for help getting started](https://github.com/gohanlee/open-dev-toolkit/discussions/25).
+
 ## Quick start
 
 Clone this repository and run the commands from its root. On systems where the Python command is `python3` or `py -3`, substitute that command for `python`.
