@@ -82,22 +82,50 @@ def build_parser():
     )
     commands = parser.add_subparsers(dest="command", required=True)
 
-    json_command = commands.add_parser("json-format", help="format a JSON document")
-    json_command.add_argument("file", metavar="FILE", help="UTF-8 file or - for stdin")
+    json_command = commands.add_parser(
+        "json-format",
+        help="format a JSON document",
+        description="Pretty-print a JSON document to standard output.",
+    )
+    json_command.add_argument(
+        "file",
+        metavar="FILE",
+        help="UTF-8 JSON file or - to read from standard input",
+    )
     json_command.add_argument("--indent", type=indentation, default=2, help="indent width (default: 2)")
     json_command.set_defaults(run=format_json)
 
-    csv_command = commands.add_parser("csv-to-json", help="convert CSV rows to JSON objects")
-    csv_command.add_argument("file", metavar="FILE", help="UTF-8 file or - for stdin")
+    csv_command = commands.add_parser(
+        "csv-to-json",
+        help="convert CSV rows to JSON objects",
+        description="Convert CSV rows to a JSON array of objects using column names as keys.",
+    )
+    csv_command.add_argument(
+        "file",
+        metavar="FILE",
+        help="UTF-8 CSV file with a header row or - to read from standard input",
+    )
     csv_command.add_argument("--delimiter", type=csv_delimiter, default=",", help="field separator (default: comma)")
     csv_command.set_defaults(run=convert_csv)
 
-    hash_command = commands.add_parser("sha256", help="print the SHA-256 digest of a file")
-    hash_command.add_argument("file", metavar="FILE", help="file to hash")
+    hash_command = commands.add_parser(
+        "sha256",
+        help="print the SHA-256 digest of a file",
+        description="Print the hexadecimal SHA-256 digest of a file.",
+    )
+    hash_command.add_argument("file", metavar="FILE", help="path to the file to read as bytes")
     hash_command.set_defaults(run=hash_file)
 
-    stats_command = commands.add_parser("text-stats", help="count lines, words, and characters")
-    stats_command.add_argument("file", metavar="FILE", help="UTF-8 file or - for stdin")
+    stats_command = commands.add_parser(
+        "text-stats",
+        help="count lines, words, and characters",
+        description="Count lines, whitespace-separated words, and Unicode characters.",
+    )
+    stats_command.add_argument(
+        "file",
+        metavar="FILE",
+        help="UTF-8 text file or - to read from standard input",
+    )
     stats_command.set_defaults(run=count_text)
 
     return parser
