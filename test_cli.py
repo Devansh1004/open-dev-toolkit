@@ -28,9 +28,41 @@ class CliTests(unittest.TestCase):
     def test_help_lists_commands(self):
         result = cli("--help")
         self.assertEqual(result.returncode, 0, result.stderr)
-        for command in ("json-format", "csv-to-json", "sha256", "text-stats"):
+        for command in ("json-format", "csv-to-json", "sha256", "text-stats", "line-endings"):
             with self.subTest(command=command):
                 self.assertIn(command, result.stdout)
+
+    def test_subcommand_help_describes_command_and_file(self):
+        cases = (
+            (
+                "json-format",
+                "Pretty-print a JSON document to standard output.",
+                "UTF-8 JSON file or - to read from standard input",
+            ),
+            (
+                "csv-to-json",
+                "Convert CSV rows to a JSON array of objects using column names as keys.",
+                "UTF-8 CSV file with a header row or - to read from standard input",
+            ),
+            (
+                "sha256",
+                "Print the hexadecimal SHA-256 digest of a file.",
+                "path to the file to read as bytes",
+            ),
+            (
+                "text-stats",
+                "Count lines, whitespace-separated words, and Unicode characters.",
+                "UTF-8 text file or - to read from standard input",
+            ),
+        )
+        for command, description, file_help in cases:
+            with self.subTest(command=command):
+                result = cli(command, "--help")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stderr, "")
+                output = " ".join(result.stdout.split())
+                self.assertIn(description, output)
+                self.assertIn(f"FILE {file_help}", output)
 
     def test_json_format_respects_indent(self):
         result = cli("json-format", "-", "--indent", "4", input_text='{"ok":true}')
@@ -62,6 +94,53 @@ class CliTests(unittest.TestCase):
             [{"name": "Ava", "code": "007", "note": "hello; world"}],
         )
 
+    def test_csv_selects_columns_in_requested_order(self):
+        source = "id,name,city\n1,Sam,Pune\n2,Riya,Mumbai\n"
+        result = cli(
+            "csv-to-json",
+            "-",
+            "--column", "city",
+            "--column", "name",
+            input_text=source,
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            json.loads(result.stdout),
+            [
+                {"city": "Pune", "name": "Sam"},
+                {"city": "Mumbai", "name": "Riya"},
+            ],
+        )
+
+    def test_csv_rejects_repeated_selected_columns(self):
+        source = "id,name\n1,Sam\n"
+        result = cli(
+            "csv-to-json",
+            "-",
+            "--column", "name",
+            "--column", "name",
+            input_text=source,
+        )
+
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("unique", result.stderr)
+
+    def test_csv_rejects_unknown_selected_columns(self):
+        source = "id,name\n1,Sam\n"
+        result = cli(
+            "csv-to-json",
+            "-",
+            "--column", "age",
+            input_text=source,
+        )
+
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("Unknown CSV column", result.stderr)
+
+
     def test_csv_file_preserves_newlines_in_quoted_fields(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "table.csv"
@@ -85,6 +164,21 @@ class CliTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertEqual(result.stdout, "")
                 self.assertIn("line 2", result.stderr)
+
+    def test_csv_reports_physical_line_for_unterminated_quotes(self):
+        cases = (
+            (b'id,"note\r\ncontinued', 2),
+            (b'id,note\r\n1,ok\r\n2,"unfinished\r\ncontinued', 4),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "malformed.csv"
+            for source, line in cases:
+                with self.subTest(line=line):
+                    path.write_bytes(source)
+                    result = cli("csv-to-json", path)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn(f"line {line}", result.stderr)
 
     def test_csv_rejects_duplicate_column_names(self):
         result = cli("csv-to-json", "-", input_text="name,name\nAva,Bo\n")
@@ -115,7 +209,42 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "Lines: 2\nWords: 3\nCharacters: 14\n")
 
+    def test_text_stats_normalizes_crlf_in_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "windows.txt"
+            path.write_bytes(b"alpha beta\r\n\r\ngamma")
+            result = cli("text-stats", path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "Lines: 3\nWords: 3\nCharacters: 17\n")
+
     def test_text_stats_handles_empty_input(self):
         result = cli("text-stats", "-", input_text="")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "Lines: 0\nWords: 0\nCharacters: 0\n")
+
+    def test_line_endings_counts_mixed_endings_without_changing_file(self):
+        source = b"a\r\nb\nc\rd\r\n"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "mixed.txt"
+            path.write_bytes(source)
+            result = cli("line-endings", path)
+            self.assertEqual(path.read_bytes(), source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "LF: 1\nCRLF: 2\nCR: 1\n")
+
+    def test_line_endings_counts_zero_for_unterminated_text(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "unterminated.txt"
+            path.write_bytes(b"abc")
+            result = cli("line-endings", path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "LF: 0\nCRLF: 0\nCR: 0\n")
+
+    def test_line_endings_reports_missing_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "missing.txt"
+            result = cli("line-endings", path)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("line-endings:", result.stderr)
+        self.assertIn("missing.txt", result.stderr)
