@@ -32,7 +32,29 @@ def convert_csv(args):
             if len(headers) != len(set(headers)):
                 raise ValueError("CSV column names must be unique")
 
+            selected_columns = args.column
+
+            if selected_columns:
+                if len(selected_columns) != len(set(selected_columns)):
+                    raise ValueError("Selected CSV columns must be unique")
+
+                unknown_columns = [
+                    column for column in selected_columns if column not in headers
+                ]
+
+                if unknown_columns:
+                    raise ValueError(
+                        f"Unknown CSV column(s): {', '.join(unknown_columns)}"
+                    )
+
+                column_indices = [headers.index(column) for column in selected_columns]
+                output_headers = selected_columns
+            else:
+                column_indices = list(range(len(headers)))
+                output_headers = headers
+
             records = []
+
             for row in reader:
                 if not row:
                     continue
@@ -41,7 +63,9 @@ def convert_csv(args):
                         f"CSV row ending on line {reader.line_num} has {len(row)} fields"
                         f" (expected {len(headers)})"
                     )
-                records.append(dict(zip(headers, row)))
+                records.append(
+                    dict(zip(output_headers, (row[index] for index in column_indices)))
+                )
         except csv.Error as error:
             raise ValueError(f"CSV parse error on line {reader.line_num}: {error}") from error
 
@@ -109,6 +133,15 @@ def build_parser():
         help="UTF-8 CSV file with a header row or - to read from standard input",
     )
     csv_command.add_argument("--delimiter", type=csv_delimiter, default=",", help="field separator (default: comma)")
+
+    csv_command.add_argument(
+        "--column",
+        action="append",
+        default=None,
+        metavar="NAME",
+        help="select a CSV column (can be specified multiple times)",
+    )
+
     csv_command.set_defaults(run=convert_csv)
 
     hash_command = commands.add_parser(
