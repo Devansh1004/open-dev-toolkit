@@ -56,6 +56,12 @@ Cell values stay strings, so `007` keeps its leading zeros and the empty cell
 becomes `""`. The quoted comma stays inside the `note` value. Pass
 `--delimiter ';'` for semicolon-separated input.
 
+To export selected columns, repeat `--column` in the order you want. For the sample above, this writes `note` first and `id` second. Use exact header names. Unknown or repeated names produce an error.
+
+```sh
+python -m open_dev_toolkit csv-to-json records.csv --column note --column id
+```
+
 ## Line endings example
 
 Create a sample file with mixed line endings and inspect it.
