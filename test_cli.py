@@ -110,6 +110,21 @@ class CliTests(unittest.TestCase):
                 self.assertEqual(result.stdout, "")
                 self.assertIn("line 2", result.stderr)
 
+    def test_csv_reports_physical_line_for_unterminated_quotes(self):
+        cases = (
+            (b'id,"note\r\ncontinued', 2),
+            (b'id,note\r\n1,ok\r\n2,"unfinished\r\ncontinued', 4),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "malformed.csv"
+            for source, line in cases:
+                with self.subTest(line=line):
+                    path.write_bytes(source)
+                    result = cli("csv-to-json", path)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn(f"line {line}", result.stderr)
+
     def test_csv_rejects_duplicate_column_names(self):
         result = cli("csv-to-json", "-", input_text="name,name\nAva,Bo\n")
         self.assertEqual(result.returncode, 1)
