@@ -20,9 +20,38 @@ python -m unittest -v
 | `sha256` | Print the hexadecimal SHA-256 digest of a file | `python -m open_dev_toolkit sha256 release.zip` |
 | `text-stats` | Count logical lines, whitespace-separated words, and Unicode characters | `python -m open_dev_toolkit text-stats notes.txt` |
 
-`json-format`, `csv-to-json`, and `text-stats` read UTF-8 text. Pass `-` as the filename to read from standard input. CSV column names must be unique and nonblank, every nonempty row must match the header width, and cells stay strings. Pass `--delimiter ';'` for semicolon-separated input. Text counts include whitespace and normalize CRLF and CR line endings when reading files.
+`json-format`, `csv-to-json`, and `text-stats` read UTF-8 text. Pass `-` as the filename to read from standard input. Text counts include whitespace and normalize CRLF and CR line endings when reading files.
 
 Commands print to standard output. Redirect output to a separate file when you want to keep the result. Exit codes are 0 for success, 1 for input or processing errors, and 2 for invalid command arguments.
+
+## CSV to JSON example
+
+Save this sample as `records.csv`.
+
+```csv
+id,nickname,note
+007,,"red, blue"
+```
+
+Run `python -m open_dev_toolkit csv-to-json records.csv` to produce this JSON.
+
+```json
+[
+  {
+    "id": "007",
+    "nickname": "",
+    "note": "red, blue"
+  }
+]
+```
+
+The first row supplies the JSON keys. Header names must be unique and contain
+at least one non-whitespace character. The command skips empty lines between
+records. Each data row must have the same number of fields as the header.
+
+Cell values stay strings, so `007` keeps its leading zeros and the empty cell
+becomes `""`. The quoted comma stays inside the `note` value. Pass
+`--delimiter ';'` for semicolon-separated input.
 
 ## Contributing
 
