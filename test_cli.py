@@ -32,6 +32,38 @@ class CliTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertIn(command, result.stdout)
 
+    def test_subcommand_help_describes_command_and_file(self):
+        cases = (
+            (
+                "json-format",
+                "Pretty-print a JSON document to standard output.",
+                "UTF-8 JSON file or - to read from standard input",
+            ),
+            (
+                "csv-to-json",
+                "Convert CSV rows to a JSON array of objects using column names as keys.",
+                "UTF-8 CSV file with a header row or - to read from standard input",
+            ),
+            (
+                "sha256",
+                "Print the hexadecimal SHA-256 digest of a file.",
+                "path to the file to read as bytes",
+            ),
+            (
+                "text-stats",
+                "Count lines, whitespace-separated words, and Unicode characters.",
+                "UTF-8 text file or - to read from standard input",
+            ),
+        )
+        for command, description, file_help in cases:
+            with self.subTest(command=command):
+                result = cli(command, "--help")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stderr, "")
+                output = " ".join(result.stdout.split())
+                self.assertIn(description, output)
+                self.assertIn(f"FILE {file_help}", output)
+
     def test_json_format_respects_indent(self):
         result = cli("json-format", "-", "--indent", "4", input_text='{"ok":true}')
         self.assertEqual(result.returncode, 0, result.stderr)
