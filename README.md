@@ -22,7 +22,7 @@ python -m unittest -v
 
 `json-format`, `csv-to-json`, and `text-stats` read UTF-8 text. Pass `-` as the filename to read from standard input. CSV column names must be unique and nonblank, every nonempty row must match the header width, and cells stay strings. Pass `--delimiter ';'` for semicolon-separated input. Text counts include whitespace and normalize CRLF and CR line endings when reading files.
 
-Commands print to standard output. Redirect output to a separate file when you want to keep the result. Exit codes are 0 for success, 1 for input or processing errors, and 2 for invalid command arguments.
+Commands print to standard output. Redirect output to a separate file when you want to keep the result. Exit codes are 0 for success, 1 for input or processing errors, and 2 for invalid command arguments. For malformed CSV quoting, `csv-to-json` reports the last physical line read on standard error.
 
 ## Contributing
 

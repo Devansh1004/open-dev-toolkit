@@ -25,22 +25,25 @@ def format_json(args):
 def convert_csv(args):
     with text_input(args.file, newline="") as stream:
         reader = csv.reader(stream, delimiter=args.delimiter, strict=True)
-        headers = next(reader, [])
-        if not headers or any(not header.strip() for header in headers):
-            raise ValueError("CSV requires a header row with nonblank names")
-        if len(headers) != len(set(headers)):
-            raise ValueError("CSV column names must be unique")
+        try:
+            headers = next(reader, [])
+            if not headers or any(not header.strip() for header in headers):
+                raise ValueError("CSV requires a header row with nonblank names")
+            if len(headers) != len(set(headers)):
+                raise ValueError("CSV column names must be unique")
 
-        records = []
-        for row in reader:
-            if not row:
-                continue
-            if len(row) != len(headers):
-                raise ValueError(
-                    f"CSV row ending on line {reader.line_num} has {len(row)} fields"
-                    f" (expected {len(headers)})"
-                )
-            records.append(dict(zip(headers, row)))
+            records = []
+            for row in reader:
+                if not row:
+                    continue
+                if len(row) != len(headers):
+                    raise ValueError(
+                        f"CSV row ending on line {reader.line_num} has {len(row)} fields"
+                        f" (expected {len(headers)})"
+                    )
+                records.append(dict(zip(headers, row)))
+        except csv.Error as error:
+            raise ValueError(f"CSV parse error on line {reader.line_num}: {error}") from error
 
     print(json.dumps(records, indent=2))
 
