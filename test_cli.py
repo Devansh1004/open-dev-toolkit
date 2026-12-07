@@ -209,6 +209,18 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "Lines: 3\nWords: 3\nCharacters: 17\n")
 
+    def test_text_stats_rejects_invalid_utf8_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "invalid.txt"
+            path.write_bytes(b"valid text\n\xff\n")
+            result = cli("text-stats", path)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertTrue(result.stderr.startswith("text-stats:"), result.stderr)
+        self.assertIn("utf-8", result.stderr.lower())
+        self.assertIn("decode", result.stderr.lower())
+        self.assertNotIn("Traceback", result.stderr)
+
     def test_text_stats_handles_empty_input(self):
         result = cli("text-stats", "-", input_text="")
         self.assertEqual(result.returncode, 0, result.stderr)
