@@ -149,6 +149,14 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), [{"id": "1", "note": "one\r\ntwo"}])
 
+    def test_csv_file_accepts_utf8_bom(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "table.csv"
+            path.write_bytes(b"\xef\xbb\xbfname,code\nAva,007\n")
+            result = cli("csv-to-json", path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), [{"name": "Ava", "code": "007"}])
+
     def test_csv_rejects_rows_with_wrong_number_of_fields(self):
         for row in ("a", "a,b,c"):
             with self.subTest(row=row):

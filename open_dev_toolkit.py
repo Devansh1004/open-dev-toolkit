@@ -9,11 +9,11 @@ from contextlib import nullcontext
 from pathlib import Path
 
 
-def text_input(filename, *, newline=None):
+def text_input(filename, *, newline=None, encoding="utf-8"):
     """Open a UTF-8 file or borrow standard input for the duration of a command."""
     if filename == "-":
         return nullcontext(sys.stdin)
-    return Path(filename).open(encoding="utf-8", newline=newline)
+    return Path(filename).open(encoding=encoding, newline=newline)
 
 
 def format_json(args):
@@ -23,7 +23,7 @@ def format_json(args):
 
 
 def convert_csv(args):
-    with text_input(args.file, newline="") as stream:
+    with text_input(args.file, newline="", encoding="utf-8-sig") as stream:
         reader = csv.reader(stream, delimiter=args.delimiter, strict=True)
         try:
             headers = next(reader, [])
