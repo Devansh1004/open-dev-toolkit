@@ -229,6 +229,15 @@ class CliTests(unittest.TestCase):
         self.assertIn("decode", result.stderr.lower())
         self.assertNotIn("Traceback", result.stderr)
 
+    def test_text_stats_whitespace_boundaries(self):
+        # Words are separated by any Unicode whitespace, so a tab and consecutive
+        # spaces each count as one boundary. A blank line adds a line but no word.
+        sample = "one\ttwo  three\n\nfour"
+        result = cli("text-stats", "-", input_text=sample)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(result.stdout, "Lines: 3\nWords: 4\nCharacters: 20\n")
+
     def test_text_stats_handles_empty_input(self):
         result = cli("text-stats", "-", input_text="")
         self.assertEqual(result.returncode, 0, result.stderr)
