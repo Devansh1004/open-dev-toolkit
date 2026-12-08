@@ -1,5 +1,6 @@
 """Exercise the CLI as a caller would."""
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -206,6 +207,22 @@ class CliTests(unittest.TestCase):
             result.stdout.strip(),
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
         )
+
+    def test_sha256_empty_and_binary_match_raw_bytes(self):
+        fixtures = {
+            "empty": b"",
+            "binary": b"\x00\xff\xfe\x80binary\x00",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            for name, data in fixtures.items():
+                with self.subTest(fixture=name):
+                    path = Path(directory) / name
+                    path.write_bytes(data)
+                    result = cli("sha256", path)
+                    expected = hashlib.sha256(data).hexdigest()
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stderr, "")
+                    self.assertEqual(result.stdout.strip(), expected)
 
     def test_missing_file_reports_error(self):
         with tempfile.TemporaryDirectory() as directory:
