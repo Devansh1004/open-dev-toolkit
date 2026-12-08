@@ -69,6 +69,17 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, '{\n    "ok": true\n}\n')
 
+    def test_json_format_compact_outputs_single_line(self):
+        result = cli("json-format", "-", "--compact", input_text='{\n  "ok": true,\n  "items": [1, 2]\n}')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, '{"ok":true,"items":[1,2]}\n')
+
+    def test_json_format_rejects_compact_with_indent(self):
+        result = cli("json-format", "-", "--compact", "--indent", "2", input_text='{"ok":true}')
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("not allowed with argument", result.stderr)
+
     def test_json_format_rejects_malformed_json(self):
         result = cli("json-format", "-", input_text='{"ok":')
         self.assertEqual(result.returncode, 1)

@@ -17,7 +17,7 @@ python -m unittest -v
 
 | Command | Use it to | Example |
 | --- | --- | --- |
-| `json-format` | Pretty-print JSON with a configurable indent of 0–8 spaces | `python -m open_dev_toolkit json-format config.json --indent 4` |
+| `json-format` | Pretty-print JSON with a configurable indent of 0–8 spaces or `--compact` single-line output | `python -m open_dev_toolkit json-format config.json --indent 4` |
 | `csv-to-json` | Convert a CSV header and rows into an array of JSON objects | `python -m open_dev_toolkit csv-to-json records.csv` |
 | `sha256` | Print the hexadecimal SHA-256 digest of a file | `python -m open_dev_toolkit sha256 release.zip` |
 | `text-stats` | Count logical lines, whitespace-separated words, and Unicode characters | `python -m open_dev_toolkit text-stats notes.txt` |
