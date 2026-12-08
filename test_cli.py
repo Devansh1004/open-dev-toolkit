@@ -260,3 +260,18 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.stdout, "")
         self.assertIn("line-endings:", result.stderr)
         self.assertIn("missing.txt", result.stderr)
+
+    def test_csv_decodes_doubled_quotes_and_preserves_neighbor(self):
+        source = 'quote,neighbor\n"She said ""hi""",keep\n'
+        result = cli("csv-to-json", "-", input_text=source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        records = json.loads(result.stdout)
+        self.assertEqual(
+            records,
+            [{"quote": 'She said "hi"', "neighbor": "keep"}],
+        )
+        decoded = records[0]["quote"]
+        self.assertEqual(decoded, 'She said "hi"')
+        self.assertEqual([i for i, ch in enumerate(decoded) if ch == '"'], [9, 12])
+        self.assertEqual(records[0]["neighbor"], "keep")
