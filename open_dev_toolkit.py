@@ -19,7 +19,11 @@ def text_input(filename, *, newline=None, encoding="utf-8"):
 def format_json(args):
     with text_input(args.file) as stream:
         document = json.load(stream)
-    print(json.dumps(document, indent=args.indent, allow_nan=False))
+    if args.compact:
+        print(json.dumps(document, separators=(",", ":"), allow_nan=False))
+    else:
+        indent = 2 if args.indent is None else args.indent
+        print(json.dumps(document, indent=indent, allow_nan=False))
 
 
 def convert_csv(args):
@@ -129,7 +133,9 @@ def build_parser():
         metavar="FILE",
         help="UTF-8 JSON file or - to read from standard input",
     )
-    json_command.add_argument("--indent", type=indentation, default=2, help="indent width (default: 2)")
+    json_style = json_command.add_mutually_exclusive_group()
+    json_style.add_argument("--indent", type=indentation, default=None, help="indent width (default: 2)")
+    json_style.add_argument("--compact", action="store_true", help="emit one compact line with no extra spaces")
     json_command.set_defaults(run=format_json)
 
     csv_command = commands.add_parser(
