@@ -196,6 +196,20 @@ class CliTests(unittest.TestCase):
         result = cli("csv-to-json", "-", input_text="name,name\nAva,Bo\n")
         self.assertEqual(result.returncode, 1)
         self.assertIn("unique", result.stderr)
+    
+    def test_csv_rejects_blank_column_names(self):
+        cases = (
+            ("empty header", "name,,age\nAva,,20\n"),
+            ("whitespace-only header", "name,   ,age\nAva,   ,20\n"),
+        )
+
+        for description, source in cases:
+            with self.subTest(header=description):
+                result = cli("csv-to-json", "-", input_text=source)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("nonblank names", result.stderr)
+
 
     def test_sha256_matches_known_digest(self):
         with tempfile.TemporaryDirectory() as directory:
