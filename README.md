@@ -15,6 +15,35 @@ python -m open_dev_toolkit --help
 python -m unittest -v
 ```
 
+### Windows PowerShell quick start
+
+Open PowerShell and check that Python 3.11 or newer is installed:
+
+```powershell
+py -3 --version
+```
+
+Clone the repository and navigate to its root directory:
+
+```powershell
+git clone https://github.com/gohanlee/open-dev-toolkit.git
+cd open-dev-toolkit
+py -3 -m open_dev_toolkit --help
+```
+
+To work with file paths containing spaces, enclose the path in double quotes. For example, create a sample text file and inspect it:
+
+```powershell
+Set-Content -Path "sample input.txt" -Value "Hello world" -Encoding ascii
+py -3 -m open_dev_toolkit text-stats "sample input.txt"
+```
+
+Run the test suite from the repository root:
+
+```powershell
+py -3 -m unittest -v
+```
+
 | Command | Use it to | Example |
 | --- | --- | --- |
 | `json-format` | Pretty-print JSON with a configurable indent of 0–8 spaces or `--compact` single-line output | `python -m open_dev_toolkit json-format config.json --indent 4` |
