@@ -218,7 +218,7 @@ def build_parser():
     endings_command.set_defaults(run=count_line_endings)
     
     json_pointer_command = commands.add_parser(
-        "json-pointer",
+        "json-get",
         help="extract a nested value from a configuration file",
         description="Extract a nested value from a JSON document using a JSON Pointer.",
     )
@@ -230,7 +230,9 @@ def build_parser():
     json_pointer_command.add_argument(
         "pointer",
         metavar="POINTER",
-        help="JSON Pointer string (e.g., /users/user1/name)",
+        nargs="?",
+        default="",
+        help="JSON Pointer string (e.g., /users/user1/name). Defaults to the root of the document.",
     )
     json_pointer_command.set_defaults(run=extract_json_pointer)
     
