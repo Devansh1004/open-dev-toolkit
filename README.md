@@ -43,7 +43,7 @@ Run the test suite from the repository root:
 ```powershell
 py -3 -m unittest -v
 ```
-
+---
 | Command | Use it to | Example |
 | --- | --- | --- |
 | `json-format` | Pretty-print JSON with a configurable indent of 0–8 spaces or `--compact` single-line output | `python -m open_dev_toolkit json-format config.json --indent 4` |
@@ -51,6 +51,7 @@ py -3 -m unittest -v
 | `sha256` | Print the hexadecimal SHA-256 digest of a file | `python -m open_dev_toolkit sha256 release.zip` |
 | `text-stats` | Count logical lines, whitespace-separated words, and Unicode characters | `python -m open_dev_toolkit text-stats notes.txt` |
 | `line-endings` | Count LF, CRLF, and CR line endings in a file | `python -m open_dev_toolkit line-endings notes.txt` |
+| `json-get` | JSON Pointer lookup from a file | `python -m open_dev_toolkit json-get config.json "\user\0\name"` |
 
 `json-format`, `csv-to-json`, and `text-stats` read UTF-8 text. Pass `-` as the filename to read from standard input. A UTF-8 byte-order mark at the start of a CSV file is accepted and dropped. Text counts include whitespace and normalize CRLF and CR line endings when reading files.
 
