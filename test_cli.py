@@ -327,7 +327,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual([i for i, ch in enumerate(decoded) if ch == '"'], [9, 12])
         self.assertEqual(records[0]["neighbor"], "keep")
         
-    def test_json_pointer_extracts_values(self):
+    def test_json_get_extracts_values(self):
         document = {
             "users": ["Rahul", "Amit"],
             "a/b": 100,
@@ -352,12 +352,12 @@ class CliTests(unittest.TestCase):
 
             for pointer, expected in cases:
                 with self.subTest(pointer=pointer):
-                    result = cli("json-pointer", path, pointer)
+                    result = cli("json-get", path, pointer)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(json.loads(result.stdout), expected)
 
 
-    def test_json_pointer_rejects_invalid_pointers(self):
+    def test_json_get_rejects_invalid_pointers(self):
         document = {
             "users": ["Rahul", "Amit"],
             "a/b": 100
@@ -383,5 +383,5 @@ class CliTests(unittest.TestCase):
 
             for pointer in invalid_pointers:
                 with self.subTest(pointer=pointer):
-                    result = cli("json-pointer", path, pointer)
+                    result = cli("json-get", path, pointer)
                     self.assertNotEqual(result.returncode, 0)
