@@ -75,6 +75,21 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, '{"ok":true,"items":[1,2]}\n')
 
+    def test_json_format_sorts_keys_only_with_flag(self):
+        source = '{"z":[{"d":2,"c":1},3,1],"a":0}'
+        sorted_source = '{"a":0,"z":[{"c":1,"d":2},3,1]}'
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        path = Path(directory) / "config.json"
+        path.write_text(source, encoding="utf-8")
+
+        for style in ((), ("--compact",)):
+            for options, expected in (((), source), (("--sort-keys",), sorted_source)):
+                with self.subTest(style=style, options=options):
+                    result = cli("json-format", path, *style, *options)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    actual = json.dumps(json.loads(result.stdout), separators=(",", ":"))
+                    self.assertEqual(actual, expected)
+
     def test_json_format_rejects_compact_with_indent(self):
         result = cli("json-format", "-", "--compact", "--indent", "2", input_text='{"ok":true}')
         self.assertEqual(result.returncode, 2)
