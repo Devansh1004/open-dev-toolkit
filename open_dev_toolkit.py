@@ -21,10 +21,10 @@ def format_json(args):
     with text_input(args.file) as stream:
         document = json.load(stream)
     if args.compact:
-        print(json.dumps(document, separators=(",", ":"), allow_nan=False))
+        print(json.dumps(document, separators=(",", ":"), allow_nan=False, sort_keys=args.sort_keys))
     else:
         indent = 2 if args.indent is None else args.indent
-        print(json.dumps(document, indent=indent, allow_nan=False))
+        print(json.dumps(document, indent=indent, allow_nan=False, sort_keys=args.sort_keys))
 
 
 def convert_csv(args):
@@ -144,6 +144,20 @@ def extract_json_pointer(args):
         else:
             raise ValueError(f"Cannot traverse into non-container type at '{part}'")
     print(json.dumps(document, indent=2))
+def convert_jsonl_to_json(args):
+    records = []
+    with text_input(args.file) as stream:
+        for line_number, line in enumerate(stream, start=1):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                record = json.loads(line)
+                records.append(record)
+            except json.JSONDecodeError as error:
+                print(f"JSON parse error on line {line_number}: {error}", file=sys.stderr)
+                sys.exit(1)
+    print(json.dumps(records, indent=2, ensure_ascii=False))
 
 def build_parser():
     parser = argparse.ArgumentParser(
@@ -165,6 +179,7 @@ def build_parser():
     json_style = json_command.add_mutually_exclusive_group()
     json_style.add_argument("--indent", type=indentation, default=None, help="indent width (default: 2)")
     json_style.add_argument("--compact", action="store_true", help="emit one compact line with no extra spaces")
+    json_command.add_argument("--sort-keys", action="store_true", help="sort keys in JSON objects")
     json_command.set_defaults(run=format_json)
 
     csv_command = commands.add_parser(
@@ -236,6 +251,18 @@ def build_parser():
     )
     json_pointer_command.set_defaults(run=extract_json_pointer)
     
+    jsonl_to_json_command = commands.add_parser(
+        "jsonl-to-json",
+        help="convert JSON Lines to a JSON array",
+        description="Convert a file in JSON Lines format to a JSON array.",
+    )
+    jsonl_to_json_command.add_argument(
+        "file",
+        metavar="FILE",
+        help="UTF-8 JSON Lines file or - to read from standard input",
+    )
+    jsonl_to_json_command.set_defaults(run=convert_jsonl_to_json)
+
     return parser
 
 
