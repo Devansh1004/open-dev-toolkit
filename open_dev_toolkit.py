@@ -157,7 +157,7 @@ def add_stats_command(commands):
     stats_command = commands.add_parser(
         "text-stats",
         help="count lines, words, and characters in a text file",
-        description="Count lines, words, and characters in a UTF-8 text file.",
+        description="Count lines, whitespace-separated words, and Unicode characters.",
     )
     stats_command.add_argument(
         "file",
@@ -271,13 +271,16 @@ def build_parser():
     )
     commands = parser.add_subparsers(dest="command", required=True)
     
-    add_json_command(commands)
-    add_csv_command(commands)
-    add_hash_command(commands)
-    add_stats_command(commands)
-    add_line_endings_command(commands)  
-    add_json_pointer_command(commands)
-    add_jsonl_to_json_command(commands)  
+    commands_to_add = [add_json_command, 
+                       add_csv_command, 
+                       add_hash_command, 
+                       add_stats_command, 
+                       add_line_endings_command,
+                       add_json_pointer_command,
+                       add_jsonl_to_json_command]
+
+    for add_command in commands_to_add:
+        add_command(commands)
 
     return parser
 
