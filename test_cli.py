@@ -342,6 +342,66 @@ class CliTests(unittest.TestCase):
         self.assertEqual([i for i, ch in enumerate(decoded) if ch == '"'], [9, 12])
         self.assertEqual(records[0]["neighbor"], "keep")
         
+    def test_json_get_extracts_values(self):
+        document = {
+            "users": ["Rahul", "Amit"],
+            "a/b": 100,
+            "m~n": 200,
+            "": {"name": "Devansh"}
+        }
+
+        cases = [
+            ("", document),
+            ("/users", ["Rahul", "Amit"]),
+            ("/users/0", "Rahul"),
+            ("/users/1", "Amit"),
+            ("/a~1b", 100),
+            ("/m~0n", 200),
+            ("/", {"name": "Devansh"}),
+            ("//name", "Devansh")
+        ]
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "document.json"
+            path.write_text(json.dumps(document), encoding="utf-8")
+
+            for pointer, expected in cases:
+                with self.subTest(pointer=pointer):
+                    result = cli("json-get", path, pointer)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(json.loads(result.stdout), expected)
+
+
+    def test_json_get_rejects_invalid_pointers(self):
+        document = {
+            "users": ["Rahul", "Amit"],
+            "a/b": 100
+        }
+
+        invalid_pointers = [
+            "/missing",
+            "/users/-1",
+            "/users/01",
+            "/users/+1",
+            "/users/10",
+            "/users/abc",
+            "/users/-",
+            "/users/0/name",
+            "/a~2b",
+            "/a~",
+            "users/0"
+        ]
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "document.json"
+            path.write_text(json.dumps(document), encoding="utf-8")
+
+            for pointer in invalid_pointers:
+                with self.subTest(pointer=pointer):
+                    result = cli("json-get", path, pointer)
+                    self.assertNotEqual(result.returncode, 0)
+
+
     def test_jsonl_to_json_valid_input(self):
         source = '{"id": 1, "name": "Alice"}\n{"id": 2, "name": "Bob"}\n'
         result = cli("jsonl-to-json", "-", input_text=source)

@@ -5,6 +5,7 @@ import csv
 import hashlib
 import json
 import sys
+import re
 from contextlib import nullcontext
 from pathlib import Path
 
@@ -115,6 +116,34 @@ def csv_delimiter(value):
         raise argparse.ArgumentTypeError("delimiter must be one character other than a newline or quote")
     return value
 
+def extract_json_pointer(args):
+    with text_input(args.file) as stream:
+        document = json.load(stream)
+    pointer = args.pointer
+    if pointer == "":
+        print(json.dumps(document, indent=2))
+        return
+    if not pointer.startswith("/"):
+        raise ValueError("JSON Pointer must start with '/'")
+    parts = pointer[1:].split("/")
+    for part in parts:
+        if re.search(r"~(?![01])", part):
+            raise ValueError(f"Invalid escape sequence in '{part}'")
+        part = part.replace("~1", "/").replace("~0", "~")
+        if isinstance(document, list):
+            if not re.fullmatch(r"0|[1-9][0-9]*", part):
+                raise ValueError(f"Invalid array index '{part}' in JSON Pointer")
+            try:
+                document = document[int(part)]
+            except (ValueError, IndexError):
+                raise ValueError(f"Invalid array index '{part}' in JSON Pointer") from None
+        elif isinstance(document, dict):
+            if part not in document:
+                raise ValueError(f"Key '{part}' not found in JSON document")
+            document = document[part]
+        else:
+            raise ValueError(f"Cannot traverse into non-container type at '{part}'")
+    print(json.dumps(document, indent=2))
 def convert_jsonl_to_json(args):
     records = []
     with text_input(args.file) as stream:
@@ -202,6 +231,25 @@ def build_parser():
     )
     endings_command.add_argument("file", metavar="FILE", help="path to the file to read as bytes")
     endings_command.set_defaults(run=count_line_endings)
+    
+    json_pointer_command = commands.add_parser(
+        "json-get",
+        help="extract a nested value from a configuration file",
+        description="Extract a nested value from a JSON document using a JSON Pointer.",
+    )
+    json_pointer_command.add_argument(
+        "file",
+        metavar="FILE",
+        help="UTF-8 JSON file or - to read from standard input",
+    )
+    json_pointer_command.add_argument(
+        "pointer",
+        metavar="POINTER",
+        nargs="?",
+        default="",
+        help="JSON Pointer string (e.g., /users/user1/name). Defaults to the root of the document.",
+    )
+    json_pointer_command.set_defaults(run=extract_json_pointer)
     
     jsonl_to_json_command = commands.add_parser(
         "jsonl-to-json",
