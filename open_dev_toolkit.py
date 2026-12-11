@@ -115,6 +115,20 @@ def csv_delimiter(value):
         raise argparse.ArgumentTypeError("delimiter must be one character other than a newline or quote")
     return value
 
+def convert_jsonl_to_json(args):
+    records = []
+    with text_input(args.file) as stream:
+        for line_number, line in enumerate(stream, start=1):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                record = json.loads(line)
+                records.append(record)
+            except json.JSONDecodeError as error:
+                print(f"JSON parse error on line {line_number}: {error}", file=sys.stderr)
+                sys.exit(1)
+    print(json.dumps(records, indent=2, ensure_ascii=False))
 
 def build_parser():
     parser = argparse.ArgumentParser(
@@ -188,6 +202,18 @@ def build_parser():
     )
     endings_command.add_argument("file", metavar="FILE", help="path to the file to read as bytes")
     endings_command.set_defaults(run=count_line_endings)
+    
+    jsonl_to_json_command = commands.add_parser(
+        "jsonl-to-json",
+        help="convert JSON Lines to a JSON array",
+        description="Convert a file in JSON Lines format to a JSON array.",
+    )
+    jsonl_to_json_command.add_argument(
+        "file",
+        metavar="FILE",
+        help="UTF-8 JSON Lines file or - to read from standard input",
+    )
+    jsonl_to_json_command.set_defaults(run=convert_jsonl_to_json)
 
     return parser
 

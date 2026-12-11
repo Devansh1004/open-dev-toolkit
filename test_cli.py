@@ -341,3 +341,44 @@ class CliTests(unittest.TestCase):
         self.assertEqual(decoded, 'She said "hi"')
         self.assertEqual([i for i, ch in enumerate(decoded) if ch == '"'], [9, 12])
         self.assertEqual(records[0]["neighbor"], "keep")
+        
+    def test_jsonl_to_json_valid_input(self):
+        source = '{"id": 1, "name": "Alice"}\n{"id": 2, "name": "Bob"}\n'
+        result = cli("jsonl-to-json", "-", input_text=source)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(
+            json.loads(result.stdout),
+            [
+                {"id": 1, "name": "Alice"},
+                {"id": 2, "name": "Bob"},
+            ],
+        )
+        
+    def test_jsonl_to_json_malformed_input(self):
+        source = '{"id": 1}\n{"id": }\n{"id": 3}\n'
+        result = cli("jsonl-to-json", "-", input_text=source)
+
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("line 2", result.stderr)
+
+    def test_jsonl_to_json_reports_physical_line_number(self):
+        source = '{"id": 1}\n\n{"id": 2}\ninvalid_json\n'
+        result = cli("jsonl-to-json", "-", input_text=source)
+
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("line 4", result.stderr)
+    
+    def test_jsonl_to_json_utf8_input(self):
+        source = '{"name": "José"}\n{"name": "Zoë"}\n'
+        result = cli("jsonl-to-json", "-", input_text=source)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(
+            json.loads(result.stdout),
+            [{"name": "José"}, {"name": "Zoë"}],
+        )
