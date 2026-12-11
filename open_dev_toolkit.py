@@ -251,6 +251,7 @@ def add_jsonl_to_json_command(commands):
                     print(f"JSON parse error on line {line_number}: {error}", file=sys.stderr)
                     sys.exit(1)
         print(json.dumps(records, indent=2, ensure_ascii=False))
+    
     jsonl_to_json_command = commands.add_parser(
         "jsonl-to-json",
         help="convert JSON Lines to a JSON array",
